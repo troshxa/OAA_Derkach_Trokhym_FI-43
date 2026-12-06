@@ -17,6 +17,13 @@ struct IndexEntry {
 };
 
 
+struct TrieStats {
+    size_t nodes = 0;
+    size_t terms = 0;
+    size_t postings = 0;
+    size_t positions = 0;
+};
+
 struct TrieNode
 {
     std::unique_ptr<TrieNode> children[37];
@@ -35,6 +42,7 @@ public:
     const std::vector<Posting>* find(const std::string& word) const;
     std::vector<int> findPrefix(const std::string& prefix,int docCount) const;
     std::vector<IndexEntry> entries() const;
+    TrieStats stats() const;
 };
 
 

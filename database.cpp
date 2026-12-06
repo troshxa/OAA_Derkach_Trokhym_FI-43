@@ -1,4 +1,7 @@
 #include <stdexcept>
+#include <algorithm>
+#include <cctype>
+#include <fstream>
 #include "database.h"
 
 namespace{
@@ -16,6 +19,61 @@ namespace{
             } else {
                 return true;
             }
+        }
+        return false;
+    }
+
+    std::string toLowerWord(const std::string& s){
+        std::string r = s;
+        for (char& c : r) {
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return r;
+    }
+
+    std::vector<std::string> splitWords(const std::string& text){
+        std::vector<std::string> words;
+        std::string word;
+        for (char c : text) {
+            if (isWordChar(c)) {
+                word += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            } else if (!word.empty()) {
+                words.push_back(word);
+                word.clear();
+            }
+        }
+        if (!word.empty()) {
+            words.push_back(word);
+        }
+        return words;
+    }
+
+    bool matchesWithoutIndex(const std::string& document, const Query& query){
+        const std::vector<std::string> words = splitWords(document);
+
+        if (const auto* kw = std::get_if<KeywordQuery>(&query)) {
+            const std::string target = toLowerWord(kw->word);
+            return std::find(words.begin(), words.end(), target) != words.end();
+        }
+        if (const auto* pq = std::get_if<PrefixQuery>(&query)) {
+            const std::string prefix = toLowerWord(pq->prefix);
+            for (const std::string& w : words) {
+                if (w.size() >= prefix.size() && w.compare(0, prefix.size(), prefix) == 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (const auto* dq = std::get_if<DistanceQuery>(&query)) {
+            const std::string first = toLowerWord(dq->first);
+            const std::string second = toLowerWord(dq->second);
+            const size_t n = static_cast<size_t>(dq->distance);
+            for (size_t i = 0; i < words.size(); i++) {
+                if (words[i] != first) continue;
+                if (i + n < words.size() && words[i + n] == second) return true;
+                if (i >= n && words[i - n] == second) return true;
+            }
+            return false;
         }
         return false;
     }
@@ -122,4 +180,52 @@ std::vector<std::string> Database::search(const std::string& name, const std::op
         }
     }
     return out;
+}
+
+size_t Database::loadFile(const std::string& name, const std::string& path){
+    if(collections.find(name)==collections.end()){
+        throw std::runtime_error("collection '" + name + "' doesn't exist");
+    }
+    std::ifstream in(path);
+    if(!in){
+        throw std::runtime_error("cannot open file '" + path + "'");
+    }
+    std::string line;
+    size_t count = 0;
+    while(std::getline(in, line)){
+        if(!line.empty() && line.back()=='\r') line.pop_back();
+        if(line.find_first_not_of(" \t")==std::string::npos) continue;
+        insert(name, line);
+        count++;
+    }
+    return count;
+}
+
+
+std::vector<std::string> Database::searchScan(const std::string& name, const std::optional<Query>& query) const{
+    auto it = collections.find(name);
+    if(it==collections.end()){
+        throw std::runtime_error("collection '" + name + "' doesn't exist");
+    }
+    const Collection& col = it->second;
+    if(!query){
+        return col.documents;
+    }
+    std::vector<std::string> out;
+    for(const std::string& document : col.documents){
+        if(matchesWithoutIndex(document, *query)){
+            out.push_back(document);
+        }
+    }
+    return out;
+}
+
+CollectionStats Database::stats(const std::string& name) const{
+    auto it = collections.find(name);
+    if(it==collections.end()){
+        throw std::runtime_error("collection '" + name + "' doesn't exist");
+    }
+    const Collection& col = it->second;
+    TrieStats t = col.index.stats();
+    return {col.documents.size(), t.terms, t.positions, t.postings, t.nodes};
 }

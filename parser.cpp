@@ -33,6 +33,10 @@ namespace {
             std::string coll = expect(TokenType::Collection, "collection name").value;
             return InsertCommand{coll, expect(TokenType::String, "document text in quotes").value};
         }
+        LoadCommand parseLoad(){
+            std::string coll = expect(TokenType::Collection, "collection name").value;
+            return LoadCommand{coll, expect(TokenType::String, "file path in quotes").value};
+        }
         PrintIndexCommand parsePrintIndex(){
             return PrintIndexCommand{expect(TokenType::Collection, "collection name").value};
         }
@@ -92,8 +96,12 @@ namespace {
                 advance();
                 cmd = parseSearch();
                 break;
+            case TokenType::Load:
+                advance();
+                cmd = parseLoad();
+                break;
             default:
-                throw std::runtime_error("expected a command (CREATE, INSERT, PRINT_INDEX, SEARCH)");
+                throw std::runtime_error("expected a command (CREATE, INSERT, PRINT_INDEX, SEARCH, LOAD)");
             }
             expect(TokenType::Semicolon, "';'");
             expect(TokenType::End, "end of command");

@@ -19,6 +19,7 @@ namespace
         {"CREATE", TokenType::Create},
         {"INSERT", TokenType::Insert},
         {"PRINT_INDEX", TokenType::PrintIndex},
+        {"LOAD", TokenType::Load},
         {"SEARCH", TokenType::Search},
         {"WHERE", TokenType::Where}
     };
