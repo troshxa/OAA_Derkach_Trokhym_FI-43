@@ -13,6 +13,14 @@ struct Collection
     Trie index;
 };
 
+struct CollectionStats {
+    size_t documents;
+    size_t uniqueWords;
+    size_t totalWords;
+    size_t postings;
+    size_t trieNodes;
+};
+
 
 class Database {
 private:
@@ -22,4 +30,8 @@ public:
     void insert(const std::string& name, const std::string& document);
     std::string printIndex(const std::string& name);
     std::vector<std::string> search(const std::string& name, const std::optional<Query>& query);
+
+    size_t loadFile(const std::string& name, const std::string& path);
+    std::vector<std::string> searchScan(const std::string& name, const std::optional<Query>& query) const;
+    CollectionStats stats(const std::string& name) const;
 };

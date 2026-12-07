@@ -12,3 +12,6 @@ out/
 # Editor settings
 .vscode/
 .vs/
+
+# Benchmark data
+bench_data.txt

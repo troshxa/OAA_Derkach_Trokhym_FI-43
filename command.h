@@ -13,5 +13,6 @@ struct CreateCommand {std::string collection;};
 struct InsertCommand {std::string collection; std::string document;};
 struct PrintIndexCommand {std::string collection;};
 struct SearchCommand {std::string collection; std::optional<Query> query;};
+struct LoadCommand {std::string collection; std::string path;};
 
-using Command = std::variant<CreateCommand, InsertCommand, PrintIndexCommand, SearchCommand>;
+using Command = std::variant<CreateCommand, InsertCommand, PrintIndexCommand, SearchCommand, LoadCommand>;

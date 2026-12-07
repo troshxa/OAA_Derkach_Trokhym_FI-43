@@ -42,6 +42,21 @@ namespace
             }
         }
     }
+    void countStats(const TrieNode& node, TrieStats& stats){
+        stats.nodes++;
+        if (!node.postings.empty()) {
+            stats.terms++;
+        }
+        stats.postings += node.postings.size();
+        for (const Posting& p : node.postings) {
+            stats.positions += p.positions.size();
+        }
+        for (const auto& child : node.children) {
+            if (child) {
+                countStats(*child, stats);
+            }
+        }
+    }
 }
 
 void Trie::add(const std::string& word, int docId, int position){
@@ -100,4 +115,10 @@ std::vector<IndexEntry> Trie::entries() const{
     std::vector<IndexEntry> out;
     collectEntries(root, current, out);
     return out;
+}
+
+TrieStats Trie::stats() const{
+    TrieStats result;
+    countStats(root, result);
+    return result;
 }

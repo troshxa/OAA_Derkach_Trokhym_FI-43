@@ -4,7 +4,7 @@
 #include <vector>
 
 enum class TokenType{
-    Create, Insert, PrintIndex,
+    Create, Insert, PrintIndex, Load,
     Search, Where, Collection,
     String, Semicolon, Int,
     Greater, Less, Star, End

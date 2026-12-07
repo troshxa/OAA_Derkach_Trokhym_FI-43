@@ -60,5 +60,8 @@ void Cli::execute(const Command& command){
         for (const std::string& document : documents) {
             std::cout << "\"" << document << "\"\n";
         }
+    } else if (const auto* load = std::get_if<LoadCommand>(&command)) {
+        size_t count = db.loadFile(load->collection, load->path);
+        std::cout << count << " documents have been added to " << load->collection << "\n";
     }
 }
